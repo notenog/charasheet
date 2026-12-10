@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>キャラシ倉庫</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cs-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <style>
-:root{--bg:#e9ecf0;--card:#fff;--ink:#1d2433;--mute:#6b7485;--line:#cfd5de;--acc:#1f6f6b;--warn:#b3402a;--hl:#e3f1ef}
-@media(prefers-color-scheme:dark){:root{--bg:#141922;--card:#1d2431;--ink:#e6eaf0;--mute:#98a2b3;--line:#323b4c;--acc:#4fb5ae;--warn:#e88a73;--hl:#1c3a3a}}
+:root{--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;--bg:#eeece8;--card:#f9f8f6;--ink:#24211e;--mute:#7b746b;--line:#d6d0c7;--acc:#8a6d3b;--warn:#b3402a;--hl:#e9e3d7;color-scheme:light}
+:root[data-theme=dark]{--bg:#171615;--card:#232120;--ink:#e9e5de;--mute:#9a938a;--line:#3a3733;--acc:#c8a97e;--warn:#e88a73;--hl:#2f2c28;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 16px 90px}
 h1{font-size:22px;margin:0 0 4px;letter-spacing:.06em}
-h2{font-size:16px;margin:26px 0 8px;padding-left:10px;border-left:4px solid var(--acc)}
+
 .mute{color:var(--mute);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:10px 0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:140px}
@@ -17,7 +18,7 @@ input[type=checkbox]{width:22px;height:22px}
 textarea{min-height:110px;resize:vertical}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 12px}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}
 button.del{color:var(--warn)}
 .lab{display:block;font-size:13px;color:var(--mute);margin:12px 0 3px}
 .chip{display:inline-block;background:var(--hl);border-radius:12px;padding:1px 10px;margin:2px 4px 2px 0;font-size:13px}
@@ -26,6 +27,30 @@ button.del{color:var(--warn)}
 .tabs button.on{border-color:var(--acc);font-weight:700}
 .badge{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--acc);color:var(--acc)}
 pre{white-space:pre-wrap;font:inherit;margin:0}
+main.wide{max-width:1040px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top .sp{margin-left:auto}.top a{font-size:13px;color:var(--acc)}
+.sheet{display:grid;grid-template-columns:minmax(220px,330px) 1fr;gap:30px;align-items:start}
+@media(max-width:760px){.sheet{grid-template-columns:1fr}}
+.pic{position:sticky;top:16px;aspect-ratio:2/3;background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic.ed{cursor:pointer;border-style:dashed}.pic.drag{border-color:var(--acc)}
+.pic .no{font:700 24px/1.2 var(--serif);letter-spacing:.16em;opacity:.6}.pic small{display:block;font-size:12px;margin-top:8px;padding:0 14px}
+.ttl{display:block;width:100%;font:700 30px/1.3 var(--serif);letter-spacing:.04em;margin:2px 0 4px;color:var(--ink);background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0}
+h1.ttl{border:0}
+h2{display:flex;align-items:baseline;gap:12px;position:relative;margin:28px 0 12px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+h2::after{content:"";position:absolute;left:0;bottom:-1px;width:52px;height:2px;background:var(--acc)}
+h2 .en{font:600 20px var(--serif);letter-spacing:.14em}h2 .ja{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px}
+.fld{display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:3px 0}
+.fld .lab{flex:none;min-width:4.2em;margin:0;font-size:13px}
+.fld>input,.fld>.val{flex:1;min-width:0}
+.fld input[type=text],.fld input[type=number]{background:var(--hl);border-color:transparent}
+.fld.wide{display:block;grid-column:1/-1;border:0}.fld.wide .lab{display:block;margin-bottom:4px}
+.fld.tile{border:1px solid var(--line);border-radius:3px;padding:0;align-items:stretch}
+.tile .lab{display:flex;align-items:center;justify-content:center;padding:6px 12px;border-right:1px solid var(--line);font-family:var(--serif)}
+.tile .val,.tile input{font:600 22px var(--serif);text-align:center;border:0;padding:3px 8px;min-height:0;background:none}
+.val{font-size:16px;min-height:26px}.val.nil{color:var(--mute)}
+@media print{body{background:#fff;color:#000}.top,.pic button{display:none}.pic{position:static}}
 </style></head><body><main id="app"></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -42,9 +67,12 @@ const TYPES={heading:"見出し",text:"1行テキスト",textarea:"複数行テ�
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(x==="class")e.className=v;else if(x==="value")e.value=v;else if(x==="checked")e.checked=!!v;else if(v!==false&&v!=null)e.setAttribute(x,v)}e.append(...k.flat().filter(c=>c!=null&&c!==false));return e};
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
 const base=location.origin+location.pathname;
+const FORCE_VIEW=new URLSearchParams(location.search).get("view")==="1";
 const SID=new URLSearchParams(location.search).get("s");
 const TOK=new URLSearchParams(location.hash.slice(1)).get("k");
 const copy=async(t,b)=>{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="コピーしました";setTimeout(()=>b.textContent=o,1200)};
+const themeBtn=()=>h("button",{onclick:()=>{const r=document.documentElement,t=r.dataset.theme==="dark"?"light":"dark";r.dataset.theme=t;try{localStorage.setItem("cs-theme",t)}catch(e){}}},"◐ 表示切替");
+const fit=f=>new Promise((ok,ng)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const r=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.85,d;do{d=c.toDataURL("image/webp",q);q-=.1}while(d.length>450000&&q>.3);d.length>450000?ng(new Error("画像が大きすぎます")):ok(d)};im.onerror=()=>ng(new Error("画像を読み込めません"));im.src=u});
 const msg=e=>"エラー: "+(e.code||e.message);
 
 /* ───────── シートページ（閲覧 / 編集） ───────── */
@@ -61,37 +89,45 @@ async function sheetPage(){
       if(!canEdit){try{await setDoc(er,{token:TOK,at:serverTimestamp()});canEdit=true}catch{}}
     }
   }catch(e){}
+  if(FORCE_VIEW)canEdit=false;
   let snap;try{snap=await getDoc(doc(db,"sheets",SID))}catch(e){return app.replaceChildren(h("p",{},msg(e)))}
   if(!snap.exists())return app.replaceChildren(h("p",{},"このシートは見つかりません。URLを確認してください。"));
   const d=snap.data(),ref=snap.ref;
   const tpl=(await getDoc(doc(db,"templates",d.templateId))).data()||{name:"",fields:[]};
-  const S={title:d.title,values:{...d.values}};
+  const S={title:d.title,values:{...d.values},image:d.image||""};app.classList.add("wide");
   const st=h("span",{class:"mute"});let tm;
   const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました"}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
   const set=(id,v)=>{S.values[id]=v;save()};
-  const body=tpl.fields.map(f=>{
-    const v=S.values[f.id];
-    if(f.type==="heading")return h("h2",{},f.label);
-    const lab=h("span",{class:"lab"},f.label);
+  const mk=f=>{
+    const v=S.values[f.id],wide=f.type==="textarea",empty=v===undefined||v==="";
+    let c;
     if(!canEdit){
-      let c;
-      if(f.type==="check")c=h("div",{},v?"✔ あり":"—");
-      else if(f.type==="tags")c=h("div",{},(v||"").split(/[,、，]/).map(s=>s.trim()).filter(Boolean).map(s=>h("span",{class:"chip"},s)));
-      else c=h("pre",{},v===undefined||v===""?"—":String(v));
-      return h("div",{},lab,c);
-    }
-    let inp;
-    if(f.type==="textarea")inp=h("textarea",{value:v||"",onchange:e=>set(f.id,e.target.value),oninput:e=>set(f.id,e.target.value)});
-    else if(f.type==="check")inp=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
-    else if(f.type==="number")inp=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
-    else inp=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
-    return h("div",{},lab,inp);
-  });
+      if(f.type==="check")c=h("div",{class:"val"},v?"✔ あり":"—");
+      else if(f.type==="tags"){const t=(v||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean);c=h("div",{class:"val"},t.length?t.map(x=>h("span",{class:"chip"},x)):"—")}
+      else c=h(wide?"pre":"div",{class:"val"+(empty?" nil":"")},empty?"—":String(v));
+    }else if(wide)c=h("textarea",{value:v||"",oninput:e=>set(f.id,e.target.value)});
+    else if(f.type==="check")c=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
+    else if(f.type==="number")c=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
+    else c=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
+    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":"")},h("span",{class:"lab"},f.label),c);
+  };
+  const secs=[];let cur=null;
+  tpl.fields.forEach(f=>{if(f.type==="heading"){cur={t:f.label,items:[]};secs.push(cur)}else{if(!cur){cur={t:"",items:[]};secs.push(cur)}cur.items.push(mk(f))}});
+  const sw=FORCE_VIEW?h("a",{href:`${base}?s=${SID}${location.hash}`},"通常表示に戻る"):canEdit?h("a",{href:`${base}?s=${SID}&view=1`},"閲覧表示で確認"):null;
+  const pic=h("div",{class:"pic"+(canEdit?" ed":"")});
+  const draw=()=>pic.replaceChildren(S.image?h("img",{src:S.image,alt:""}):h("div",{},h("div",{class:"no"},"NO IMAGE"),canEdit&&h("small",{},"立ち絵をドロップ、またはクリックして選択")));
+  const putImg=async d=>{try{S.image=d;await updateDoc(ref,{image:d,updatedAt:serverTimestamp()});draw();st.textContent="画像を保存しました"}catch(e){st.textContent="画像の保存に失敗しました（"+(e.code||e.message)+"）"}};
+  const pick=async f=>{if(!f)return;try{await putImg(await fit(f))}catch(e){st.textContent=e.message}};
+  draw();
+  const inp=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>pick(e.target.files[0])});
+  if(canEdit){pic.onclick=()=>inp.click();pic.ondragover=e=>{e.preventDefault();pic.classList.add("drag")};pic.ondragleave=()=>pic.classList.remove("drag");pic.ondrop=e=>{e.preventDefault();pic.classList.remove("drag");pick(e.dataTransfer.files[0])}}
   app.replaceChildren(
-    h("div",{class:"row"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st),
-    canEdit?h("input",{value:S.title,style:"font-size:20px;margin-top:8px",oninput:e=>{S.title=e.target.value;save()}}):h("h1",{style:"margin-top:8px"},S.title),
-    h("div",{class:"mute"},"テンプレ: "+(tpl.name||"—")),
-    h("div",{class:"card"},body));
+    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),sw,themeBtn()),
+    h("div",{class:"sheet"},
+      h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
+      h("div",{},h("div",{class:"mute"},tpl.name),
+        canEdit?h("input",{class:"ttl",value:S.title,"aria-label":"シート名",oninput:e=>{S.title=e.target.value;save()}}):h("h1",{class:"ttl"},S.title),
+        ...secs.map(x=>{const[en,ja]=(x.t||"").split(/[|｜]/);return h("section",{},x.t&&h("h2",{},h("span",{class:"en"},en.trim()),ja&&h("span",{class:"ja"},ja.trim())),h("div",{class:"grid"},x.items))}))));
 }
 
 /* ───────── 管理ページ ───────── */
@@ -106,7 +142,7 @@ async function adminPage(){
     h("p",{class:"mute"},"このUIDを index.html の ADMIN_UID と firestore.rules の ADMIN_UID に貼り、ルールを公開して再読み込みしてください。"),
     h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
   const tabs=h("div",{class:"tabs"},["sheets","templates"].map(t=>h("button",{class:tab===t?"on":"",onclick:()=>{tab=t;adminPage()}},t==="sheets"?"シート":"テンプレ")));
-  const head=h("div",{class:"row"},h("h1",{class:"grow"},"キャラシ倉庫"),h("button",{onclick:exportAll},"JSON書き出し"),h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
+  const head=h("div",{class:"row"},h("h1",{class:"grow"},"キャラシ倉庫"),themeBtn(),h("button",{onclick:exportAll},"JSON書き出し"),h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
   app.replaceChildren(head,tabs,h("p",{class:"mute"},"読み込み中…"));
   try{app.lastChild.replaceWith(tab==="sheets"?await sheetsTab():await tplTab())}catch(e){app.lastChild.textContent=msg(e)}
 }
@@ -125,7 +161,7 @@ async function sheetsTab(){
   ss.forEach(s=>{
     const d=s.data(),id=s.id,tn=tpls.find(t=>t.id===d.templateId)?.name||"";
     const vurl=`${base}?s=${id}`;
-    const bV=h("button",{onclick:e=>copy(vurl,e.target)},"閲覧URLをコピー");
+    const bV=h("button",{onclick:e=>copy(vurl+"&view=1",e.target)},"閲覧URLをコピー");
     const bE=h("button",{onclick:async e=>copy(`${vurl}#k=${(await getDoc(doc(db,"sheets",id,"keys","main"))).data().token}`,e.target)},"編集URLをコピー");
     const bR=h("button",{onclick:async()=>{if(!confirm("編集URLを再発行します。今の編集URLは使えなくなります。"))return;
       for(const e of (await getDocs(collection(db,"sheets",id,"editors"))).docs)await deleteDoc(e.ref);
@@ -151,7 +187,7 @@ async function tplTab(){
       h("button",{class:"del",onclick:()=>{T.fields.splice(i,1);draw()}},"✕"))))};
     draw();
     box.replaceChildren(h("div",{class:"card"},h("span",{class:"lab"},"テンプレ名"),h("input",{value:T.name,oninput:e=>T.name=e.target.value}),
-      h("span",{class:"lab"},"項目"),list,
+      h("span",{class:"lab"},"項目"),h("p",{class:"mute"},"見出しは「STATUS|能力値」のように | で区切ると、大きな英字と小さな日本語で表示されます。"),list,
       h("div",{class:"row",style:"margin-top:10px"},h("button",{onclick:()=>{T.fields.push({id:"f"+rid(6),label:"",type:"text"});draw()}},"項目を追加"),
       h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"templates",T.id),{name:T.name||"無題",fields:T.fields.filter(f=>f.label||f.type==="heading")});adminPage()}catch(e){alert(msg(e))}}},"保存"),
       h("button",{onclick:adminPage},"戻る"),
@@ -164,7 +200,7 @@ async function tplTab(){
 
 async function exportAll(){
   const templates=await getTpls();
-  const sheets=(await getDocs(collection(db,"sheets"))).docs.map(s=>{const d=s.data();return{id:s.id,title:d.title,templateId:d.templateId,values:d.values}});
+  const sheets=(await getDocs(collection(db,"sheets"))).docs.map(s=>{const d=s.data();return{id:s.id,title:d.title,templateId:d.templateId,values:d.values,image:d.image||""}});
   const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({templates,sheets},null,1)],{type:"application/json"})),download:`charasheet-backup-${new Date().toISOString().slice(0,10)}.json`});
   a.click();
 }
