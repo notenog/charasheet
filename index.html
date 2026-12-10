@@ -27,7 +27,10 @@ button.del{color:var(--warn)}
 .tabs button.on{border-color:var(--acc);font-weight:700}
 .badge{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--acc);color:var(--acc)}
 pre{white-space:pre-wrap;font:inherit;margin:0}
-main.wide{max-width:1040px}
+main.wide{max-width:1040px}main.xw{max-width:1280px}
+.tpl2{display:grid;grid-template-columns:minmax(340px,5fr) 7fr;gap:28px;align-items:start}
+.pvwrap{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){.tpl2{grid-template-columns:1fr}.pvwrap{position:static;max-height:none}}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top .sp{margin-left:auto}.top a{font-size:13px;color:var(--acc)}
 .sheet{display:grid;grid-template-columns:minmax(220px,330px) 1fr;gap:44px;align-items:start}
 @media(max-width:760px){.sheet{grid-template-columns:1fr}}
@@ -175,6 +178,7 @@ async function sheetPage(){
 /* ───────── 管理ページ ───────── */
 let tab="sheets";
 async function adminPage(){
+  app.classList.remove("wide","xw");
   await auth.authStateReady();
   const u=auth.currentUser;
   if(!u||u.isAnonymous)return app.replaceChildren(h("h1",{},"キャラシ倉庫"),h("p",{class:"mute"},"管理人ログイン"),
@@ -230,13 +234,13 @@ async function tplTab(){
       h("button",{onclick:()=>{if(i<T.fields.length-1){T.fields.splice(i+1,0,T.fields.splice(i,1)[0]);draw()}}},"↓"),
       h("button",{class:"del",onclick:()=>{T.fields.splice(i,1);draw()}},"✕"))))};
     draw();
-    box.replaceChildren(h("div",{class:"card"},h("span",{class:"lab"},"テンプレ名"),h("input",{value:T.name,oninput:e=>T.name=e.target.value}),h("span",{class:"lab"},"システム名（シート上部に大きく表示）"),h("input",{value:T.system,placeholder:"例: STAY IN THE HOTEL TRPG",oninput:e=>T.system=e.target.value}),
+    box.replaceChildren(h("div",{class:"tpl2"},h("div",{},h("div",{class:"card"},h("span",{class:"lab"},"テンプレ名"),h("input",{value:T.name,oninput:e=>T.name=e.target.value}),h("span",{class:"lab"},"システム名（シート上部に大きく表示）"),h("input",{value:T.system,placeholder:"例: STAY IN THE HOTEL TRPG",oninput:e=>T.system=e.target.value}),
       h("span",{class:"lab"},"項目"),h("p",{class:"mute"},"見出しは「STATUS|能力値」のように | で区切ると、大きな英字と小さな日本語で表示されます。見出しの右の選択を「1列目」「2列目」にすると、見出しを横に並べて段組みにできます。"),list,
       h("div",{class:"row",style:"margin-top:10px"},h("button",{onclick:()=>{T.fields.push({id:"f"+rid(6),label:"",type:"text"});draw()}},"項目を追加"),
       h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"templates",T.id),{name:T.name||"無題",system:T.system||"",fields:T.fields.filter(f=>f.label||f.type==="heading")});adminPage()}catch(e){alert(msg(e))}}},"保存"),
       h("button",{onclick:adminPage},"戻る"),
-      t&&h("button",{class:"del",onclick:async()=>{if(confirm("このテンプレを削除します。使用中のシートは表示できなくなります。")){await deleteDoc(doc(db,"templates",T.id));adminPage()}}},"削除"))),h("div",{class:"lab",style:"margin-top:26px"},"プレビュー（実際の見え方のイメージ。値はサンプルです）"),h("div",{class:"card"},pv));
-    box.oninput=box.onchange=upd;
+      t&&h("button",{class:"del",onclick:async()=>{if(confirm("このテンプレを削除します。使用中のシートは表示できなくなります。")){await deleteDoc(doc(db,"templates",T.id));adminPage()}}},"削除")))),h("div",{class:"pvwrap"},h("div",{class:"lab"},"プレビュー（実際の見え方のイメージ。値はサンプルです）"),h("div",{class:"card"},pv))));
+    app.classList.add("xw");box.oninput=box.onchange=upd;
   };
   box.append(h("button",{class:"pri",onclick:()=>edit(null)},"テンプレを新規作成"));
   tpls.forEach(t=>box.append(h("div",{class:"card row"},h("strong",{class:"grow"},t.name),h("span",{class:"mute"},t.fields.length+"項目"),h("button",{onclick:()=>edit(t)},"編集"))));
