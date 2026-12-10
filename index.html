@@ -162,7 +162,7 @@ async function sheetPage(){
       h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
       h("div",{},h("div",{class:"mute"},tpl.name),
         canEdit?h("input",{class:"ttl",value:S.title,"aria-label":"シート名",oninput:e=>{S.title=e.target.value;save()}}):h("h1",{class:"ttl"},S.title),
-        ...rows.map(r=>r.cols?h("div",{class:"cols",style:"--n:"+Math.max(...r.items.map(x=>x.col))},r.items.map(secEl)):secEl(r.items[0]))))));
+        ...rows.map(r=>r.cols?h("div",{class:"cols",style:"--n:"+Math.max(...r.items.map(x=>x.col))},r.items.map(secEl)):secEl(r.items[0])))));
 }
 
 /* ───────── 管理ページ ───────── */
