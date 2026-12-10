@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キャラシ倉庫</title>
+<style>
+:root{--bg:#e9ecf0;--card:#fff;--ink:#1d2433;--mute:#6b7485;--line:#cfd5de;--acc:#1f6f6b;--warn:#b3402a;--hl:#e3f1ef}
+@media(prefers-color-scheme:dark){:root{--bg:#141922;--card:#1d2431;--ink:#e6eaf0;--mute:#98a2b3;--line:#323b4c;--acc:#4fb5ae;--warn:#e88a73;--hl:#1c3a3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 90px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:.06em}
+h2{font-size:16px;margin:26px 0 8px;padding-left:10px;border-left:4px solid var(--acc)}
+.mute{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:140px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 9px}
+input[type=checkbox]{width:22px;height:22px}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 12px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.del{color:var(--warn)}
+.lab{display:block;font-size:13px;color:var(--mute);margin:12px 0 3px}
+.chip{display:inline-block;background:var(--hl);border-radius:12px;padding:1px 10px;margin:2px 4px 2px 0;font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
+.tabs button.on{border-color:var(--acc);font-weight:700}
+.badge{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--acc);color:var(--acc)}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+</style></head><body><main id="app"></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,orderBy,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ★ ここを自分のFirebase設定に置き換える
+const firebaseConfig={apiKey:"AIzaSyCjg3EfFdgQPVFYDH8RiwigGp2PZscaq1M",authDomain:"charasheet-ecbb5.firebaseapp.com",projectId:"charasheet-ecbb5",appId:"1:99812136936:web:56f0cd43aad8838b90f65d"};
+const ADMIN_UID="ここにADMIN_UID"; // 管理画面ログイン後に表示されるUID
+
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
+const app=document.getElementById("app");
+const TYPES={heading:"見出し",text:"1行テキスト",textarea:"複数行テキスト",number:"数値",check:"チェック",tags:"タグ(カンマ区切り)"};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(x==="class")e.className=v;else if(x==="value")e.value=v;else if(x==="checked")e.checked=!!v;else if(v!==false&&v!=null)e.setAttribute(x,v)}e.append(...k.flat().filter(c=>c!=null&&c!==false));return e};
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
+const base=location.origin+location.pathname;
+const SID=new URLSearchParams(location.search).get("s");
+const TOK=new URLSearchParams(location.hash.slice(1)).get("k");
+const copy=async(t,b)=>{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="コピーしました";setTimeout(()=>b.textContent=o,1200)};
+const msg=e=>"エラー: "+(e.code||e.message);
+
+/* ───────── シートページ（閲覧 / 編集） ───────── */
+async function sheetPage(){
+  app.replaceChildren(h("p",{class:"mute"},"読み込み中…"));
+  await auth.authStateReady();
+  let u=auth.currentUser,canEdit=false;
+  try{
+    if(TOK&&!u)u=(await signInAnonymously(auth)).user;
+    if(u&&u.uid===ADMIN_UID)canEdit=true;
+    else if(TOK&&u){
+      const er=doc(db,"sheets",SID,"editors",u.uid);
+      canEdit=(await getDoc(er)).exists();
+      if(!canEdit){try{await setDoc(er,{token:TOK,at:serverTimestamp()});canEdit=true}catch{}}
+    }
+  }catch(e){}
+  let snap;try{snap=await getDoc(doc(db,"sheets",SID))}catch(e){return app.replaceChildren(h("p",{},msg(e)))}
+  if(!snap.exists())return app.replaceChildren(h("p",{},"このシートは見つかりません。URLを確認してください。"));
+  const d=snap.data(),ref=snap.ref;
+  const tpl=(await getDoc(doc(db,"templates",d.templateId))).data()||{name:"",fields:[]};
+  const S={title:d.title,values:{...d.values}};
+  const st=h("span",{class:"mute"});let tm;
+  const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました"}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
+  const set=(id,v)=>{S.values[id]=v;save()};
+  const body=tpl.fields.map(f=>{
+    const v=S.values[f.id];
+    if(f.type==="heading")return h("h2",{},f.label);
+    const lab=h("span",{class:"lab"},f.label);
+    if(!canEdit){
+      let c;
+      if(f.type==="check")c=h("div",{},v?"✔ あり":"—");
+      else if(f.type==="tags")c=h("div",{},(v||"").split(/[,、，]/).map(s=>s.trim()).filter(Boolean).map(s=>h("span",{class:"chip"},s)));
+      else c=h("pre",{},v===undefined||v===""?"—":String(v));
+      return h("div",{},lab,c);
+    }
+    let inp;
+    if(f.type==="textarea")inp=h("textarea",{value:v||"",onchange:e=>set(f.id,e.target.value),oninput:e=>set(f.id,e.target.value)});
+    else if(f.type==="check")inp=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
+    else if(f.type==="number")inp=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
+    else inp=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
+    return h("div",{},lab,inp);
+  });
+  app.replaceChildren(
+    h("div",{class:"row"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st),
+    canEdit?h("input",{value:S.title,style:"font-size:20px;margin-top:8px",oninput:e=>{S.title=e.target.value;save()}}):h("h1",{style:"margin-top:8px"},S.title),
+    h("div",{class:"mute"},"テンプレ: "+(tpl.name||"—")),
+    h("div",{class:"card"},body));
+}
+
+/* ───────── 管理ページ ───────── */
+let tab="sheets";
+async function adminPage(){
+  await auth.authStateReady();
+  const u=auth.currentUser;
+  if(!u||u.isAnonymous)return app.replaceChildren(h("h1",{},"キャラシ倉庫"),h("p",{class:"mute"},"管理人ログイン"),
+    h("button",{class:"pri",onclick:async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());adminPage()}catch(e){alert(msg(e))}}},"Googleでログイン"));
+  if(u.uid!==ADMIN_UID)return app.replaceChildren(h("h1",{},"設定が必要です"),
+    h("p",{},"あなたのUID:"),h("pre",{class:"card"},u.uid),
+    h("p",{class:"mute"},"このUIDを index.html の ADMIN_UID と firestore.rules の ADMIN_UID に貼り、ルールを公開して再読み込みしてください。"),
+    h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
+  const tabs=h("div",{class:"tabs"},["sheets","templates"].map(t=>h("button",{class:tab===t?"on":"",onclick:()=>{tab=t;adminPage()}},t==="sheets"?"シート":"テンプレ")));
+  const head=h("div",{class:"row"},h("h1",{class:"grow"},"キャラシ倉庫"),h("button",{onclick:exportAll},"JSON書き出し"),h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
+  app.replaceChildren(head,tabs,h("p",{class:"mute"},"読み込み中…"));
+  try{app.lastChild.replaceWith(tab==="sheets"?await sheetsTab():await tplTab())}catch(e){app.lastChild.textContent=msg(e)}
+}
+const getTpls=async()=>(await getDocs(collection(db,"templates"))).docs.map(x=>({id:x.id,...x.data()}));
+
+async function sheetsTab(){
+  const tpls=await getTpls(),box=h("div");
+  const ti=h("input",{placeholder:"キャラ名・シート名"}),sel=h("select",{},tpls.map(t=>h("option",{value:t.id},t.name)));
+  box.append(h("div",{class:"card"},h("span",{class:"lab"},"新しいシート"),
+    tpls.length?h("div",{class:"row"},h("div",{class:"grow"},ti),h("div",{class:"grow"},sel),h("button",{class:"pri",onclick:async()=>{
+      const id=rid(20),tok=rid(24);
+      try{await setDoc(doc(db,"sheets",id),{title:ti.value||"名無し",templateId:sel.value,values:{},createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      await setDoc(doc(db,"sheets",id,"keys","main"),{token:tok});adminPage()}catch(e){alert(msg(e))}}},"作成")):h("p",{class:"mute"},"先に「テンプレ」タブでテンプレを作ってください。")));
+  const ss=await getDocs(query(collection(db,"sheets"),orderBy("createdAt","desc")));
+  if(ss.empty)box.append(h("p",{class:"mute"},"まだシートがありません。"));
+  ss.forEach(s=>{
+    const d=s.data(),id=s.id,tn=tpls.find(t=>t.id===d.templateId)?.name||"";
+    const vurl=`${base}?s=${id}`;
+    const bV=h("button",{onclick:e=>copy(vurl,e.target)},"閲覧URLをコピー");
+    const bE=h("button",{onclick:async e=>copy(`${vurl}#k=${(await getDoc(doc(db,"sheets",id,"keys","main"))).data().token}`,e.target)},"編集URLをコピー");
+    const bR=h("button",{onclick:async()=>{if(!confirm("編集URLを再発行します。今の編集URLは使えなくなります。"))return;
+      for(const e of (await getDocs(collection(db,"sheets",id,"editors"))).docs)await deleteDoc(e.ref);
+      await setDoc(doc(db,"sheets",id,"keys","main"),{token:rid(24)});alert("再発行しました。新しい編集URLをコピーしてください。")}},"編集URL再発行");
+    const bD=h("button",{class:"del",onclick:async()=>{if(!confirm(`「${d.title}」を削除します。`))return;
+      for(const e of (await getDocs(collection(db,"sheets",id,"editors"))).docs)await deleteDoc(e.ref);
+      await deleteDoc(doc(db,"sheets",id,"keys","main"));await deleteDoc(doc(db,"sheets",id));adminPage()}},"削除");
+    box.append(h("div",{class:"card"},h("strong",{},d.title)," ",h("span",{class:"mute"},tn),
+      h("div",{class:"row",style:"margin-top:8px"},h("a",{href:vurl,target:"_blank"},h("button",{},"開く")),bV,bE,bR,bD)));
+  });
+  return box;
+}
+
+async function tplTab(){
+  const box=h("div"),tpls=await getTpls();
+  const edit=t=>{
+    const T=t?{id:t.id,name:t.name,fields:t.fields.map(f=>({...f}))}:{id:rid(10),name:"",fields:[]};
+    const list=h("div"),draw=()=>{list.replaceChildren(...T.fields.map((f,i)=>h("div",{class:"row",style:"margin:6px 0"},
+      h("div",{class:"grow"},h("input",{value:f.label,placeholder:"項目名",oninput:e=>f.label=e.target.value})),
+      h("select",{style:"width:auto",onchange:e=>f.type=e.target.value},Object.entries(TYPES).map(([k,v])=>h("option",{value:k,selected:f.type===k},v))),
+      h("button",{onclick:()=>{if(i>0){T.fields.splice(i-1,0,T.fields.splice(i,1)[0]);draw()}}},"↑"),
+      h("button",{onclick:()=>{if(i<T.fields.length-1){T.fields.splice(i+1,0,T.fields.splice(i,1)[0]);draw()}}},"↓"),
+      h("button",{class:"del",onclick:()=>{T.fields.splice(i,1);draw()}},"✕"))))};
+    draw();
+    box.replaceChildren(h("div",{class:"card"},h("span",{class:"lab"},"テンプレ名"),h("input",{value:T.name,oninput:e=>T.name=e.target.value}),
+      h("span",{class:"lab"},"項目"),list,
+      h("div",{class:"row",style:"margin-top:10px"},h("button",{onclick:()=>{T.fields.push({id:"f"+rid(6),label:"",type:"text"});draw()}},"項目を追加"),
+      h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"templates",T.id),{name:T.name||"無題",fields:T.fields.filter(f=>f.label||f.type==="heading")});adminPage()}catch(e){alert(msg(e))}}},"保存"),
+      h("button",{onclick:adminPage},"戻る"),
+      t&&h("button",{class:"del",onclick:async()=>{if(confirm("このテンプレを削除します。使用中のシートは表示できなくなります。")){await deleteDoc(doc(db,"templates",T.id));adminPage()}}},"削除"))));
+  };
+  box.append(h("button",{class:"pri",onclick:()=>edit(null)},"テンプレを新規作成"));
+  tpls.forEach(t=>box.append(h("div",{class:"card row"},h("strong",{class:"grow"},t.name),h("span",{class:"mute"},t.fields.length+"項目"),h("button",{onclick:()=>edit(t)},"編集"))));
+  return box;
+}
+
+async function exportAll(){
+  const templates=await getTpls();
+  const sheets=(await getDocs(collection(db,"sheets"))).docs.map(s=>{const d=s.data();return{id:s.id,title:d.title,templateId:d.templateId,values:d.values}});
+  const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({templates,sheets},null,1)],{type:"application/json"})),download:`charasheet-backup-${new Date().toISOString().slice(0,10)}.json`});
+  a.click();
+}
+
+SID?sheetPage():adminPage();
+</script></body></html>
