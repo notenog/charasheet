@@ -53,6 +53,13 @@ h2 .en{font:600 20px var(--serif);letter-spacing:.14em}h2 .ja{font-size:12px;col
 .sys{font:700 clamp(30px,6.5vw,58px)/1.1 var(--serif);letter-spacing:.1em;color:var(--mute);opacity:.55;margin:2px 0 28px}
 .cols{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:0 40px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}.cols section{grid-column:auto!important}}
+.fld.prof{border:0;padding:4px 0}.prof .lab{color:var(--acc);font-weight:600;min-width:5.5em}.prof .val{font-weight:600}
+.lst .row{margin-bottom:8px;flex-wrap:nowrap}
+.cardi{border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:10px;background:var(--card)}
+.cardi .row{margin-bottom:6px}.cardi pre{margin-top:6px;opacity:.88}.ch{display:flex;align-items:baseline;flex-wrap:wrap}
+.mc{font-size:12px;color:var(--mute);margin-left:10px}
+.chipi{display:flex;align-items:center;background:var(--hl);border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-weight:600}
+.tagc{border:1px solid var(--acc);color:var(--acc);border-radius:3px;font-size:11px;font-weight:400;padding:0 6px;margin:0 10px}
 @media print{body{background:#fff;color:#000}.top,.pic button{display:none}.pic{position:static}}
 </style></head><body><main id="app"></main>
 <script type="module">
@@ -66,7 +73,7 @@ const ADMIN_UID="5caZFo267jYFTbOWioEnkUkXjgF2"; // 管理画面ログイン後�
 
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 const app=document.getElementById("app");
-const TYPES={heading:"見出し",text:"1行テキスト",textarea:"複数行テキスト",number:"数値",check:"チェック",tags:"タグ(カンマ区切り)"};
+const TYPES={heading:"見出し",text:"1行テキスト",textarea:"複数行テキスト",number:"数値",check:"チェック",tags:"タグ(カンマ区切り)",prof:"プロフィール風(1行)",cards:"囲みカード(複数)",chips:"番号付きタグ行(複数)"};
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(x==="class")e.className=v;else if(x==="value")e.value=v;else if(x==="checked")e.checked=!!v;else if(v!==false&&v!=null)e.setAttribute(x,v)}e.append(...k.flat().filter(c=>c!=null&&c!==false));return e};
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
 const base=location.origin+location.pathname;
@@ -101,7 +108,29 @@ async function sheetPage(){
   const st=h("span",{class:"mute"});let tm;
   const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました"}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
   const set=(id,v)=>{S.values[id]=v;save()};
+  const arr=v=>Array.isArray(v)?v:[];
+  const mcs=t=>(t||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean).map(x=>h("span",{class:"mc"},x));
+  const mkList=f=>{
+    const box=h("div",{class:"lst"}),L=arr(S.values[f.id]).map(x=>({...x}));
+    const put=()=>{S.values[f.id]=L.map(x=>({...x}));save()};
+    const draw=()=>box.replaceChildren(...L.map((x,i)=>{
+      const del=h("button",{class:"del",onclick:()=>{L.splice(i,1);put();draw()}},"✕");
+      const inp=(k,ph)=>h("input",{type:"text",value:x[k]||"",placeholder:ph,oninput:e=>{x[k]=e.target.value;put()}});
+      return f.type==="cards"
+        ?h("div",{class:"cardi"},h("div",{class:"row"},h("div",{class:"grow"},inp("h","見出し")),h("div",{class:"grow"},inp("m","タグ（カンマ区切り 例: 運命:1,属性:興味）")),del),h("textarea",{value:x.b||"",placeholder:"本文",oninput:e=>{x.b=e.target.value;put()}}))
+        :h("div",{class:"row"},h("span",{class:"mute"},i+1),h("div",{style:"width:96px"},inp("t","タグ")),h("div",{class:"grow"},inp("x","内容")),del);
+    }),h("button",{onclick:()=>{L.push({});put();draw()}},"＋ 追加"));
+    draw();return box;
+  };
+  const viewList=f=>{
+    const a=arr(S.values[f.id]).filter(x=>x.h||x.m||x.b||x.t||x.x);
+    if(!a.length)return h("div",{class:"val nil"},"—");
+    return h("div",{class:"lst"},a.map((x,i)=>f.type==="cards"
+      ?h("div",{class:"cardi"},h("div",{class:"ch"},h("strong",{},x.h||""),mcs(x.m)),x.b&&h("pre",{},x.b))
+      :h("div",{class:"chipi"},h("span",{class:"mute"},i+1),x.t&&h("span",{class:"tagc"},x.t),h("span",{},x.x||""))));
+  };
   const mk=f=>{
+    if(f.type==="cards"||f.type==="chips")return h("div",{class:"fld wide"},f.label&&h("span",{class:"lab"},f.label),canEdit?mkList(f):viewList(f));
     const v=S.values[f.id],wide=f.type==="textarea",empty=v===undefined||v==="";
     let c;
     if(!canEdit){
@@ -112,7 +141,7 @@ async function sheetPage(){
     else if(f.type==="check")c=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
     else if(f.type==="number")c=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
     else c=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
-    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":"")},h("span",{class:"lab"},f.label),c);
+    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":f.type==="prof"?" prof":"")},h("span",{class:"lab"},f.label),c);
   };
   const secs=[];let cur=null;
   tpl.fields.forEach(f=>{if(f.type==="heading"){cur={t:f.label,col:f.col||0,items:[]};secs.push(cur)}else{if(!cur){cur={t:"",items:[]};secs.push(cur)}cur.items.push(mk(f))}});
