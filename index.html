@@ -204,7 +204,7 @@ async function sheetPage(){
   const inp=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>pick(e.target.files[0])});
   if(canEdit){pic.onclick=()=>inp.click();pic.ondragover=e=>{e.preventDefault();pic.classList.add("drag")};pic.ondragleave=()=>pic.classList.remove("drag");pic.ondrop=e=>{e.preventDefault();pic.classList.remove("drag");pick(e.dataTransfer.files[0])}}
   app.replaceChildren(
-    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"自分のシート"):null,sw,themeBtn()),
+    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit?h("button",{onclick:e=>copy(`${base}?s=${SID}&view=1`,e.target)},"閲覧URLをコピー"):null,canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"自分のシート"):null,sw,themeBtn()),
     tpl.system&&h("div",{class:"sys"},tpl.system),
     h("div",{class:"sheet"},
       h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
