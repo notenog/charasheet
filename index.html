@@ -31,7 +31,7 @@ main.wide{max-width:1040px}main.xw{max-width:1280px}
 .tpl2{display:grid;grid-template-columns:minmax(340px,5fr) 7fr;gap:28px;align-items:start}
 .pvwrap{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 @media(max-width:900px){.tpl2{grid-template-columns:1fr}.pvwrap{position:static;max-height:none}}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top .sp{margin-left:auto}.top a{font-size:13px;color:var(--acc)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top .sp{margin-left:auto}.top a{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 12px;text-decoration:none}
 .sheet{display:grid;grid-template-columns:minmax(240px,400px) 1fr;gap:44px;align-items:start}
 @media(max-width:760px){.sheet{grid-template-columns:1fr}}
 .pic{position:sticky;top:16px;aspect-ratio:2/3;background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute)}
@@ -162,8 +162,8 @@ function buildBody(tpl,S,canEdit,save){
       :h("div",{class:"chipi"},x.t&&h("span",{class:"tagc"},x.t),h("span",{},x.x||""))));
   };
   const mk=f=>{
-    if(f.type==="cards"||f.type==="chips")return h("div",{class:"fld wide"},f.label&&h("span",{class:"lab"},f.label),canEdit?mkList(f):viewList(f));
-    if(f.type==="select"){const o=items(f.list),v=typeof S.values[f.id]==="string"?S.values[f.id]:"";const c=canEdit?h("select",{onchange:e=>set(f.id,e.target.value)},h("option",{value:""},"—"),...o.map(x=>h("option",{value:x,selected:x===v},x)),v&&!o.includes(v)&&h("option",{value:v,selected:true},v)):h("div",{class:"val"+(v?"":" nil")},v||"—");return h("div",{class:"fld",style:f.w?"--w:"+f.w:null},h("span",{class:"lab"},f.label),c)}
+    if(f.type==="cards"||f.type==="chips")return h("div",{class:"fld wide"},f.label&&!f.nl&&h("span",{class:"lab"},f.label),canEdit?mkList(f):viewList(f));
+    if(f.type==="select"){const o=items(f.list),v=typeof S.values[f.id]==="string"?S.values[f.id]:"";const c=canEdit?h("select",{onchange:e=>set(f.id,e.target.value)},h("option",{value:""},"—"),...o.map(x=>h("option",{value:x,selected:x===v},x)),v&&!o.includes(v)&&h("option",{value:v,selected:true},v)):h("div",{class:"val"+(v?"":" nil")},v||"—");return h("div",{class:"fld",style:f.w?"--w:"+f.w:null},f.nl?null:h("span",{class:"lab"},f.label),c)}
     const v=typeof S.values[f.id]==="object"?"":S.values[f.id],wide=f.type==="textarea",empty=v===undefined||v==="";
     let c;
     if(!canEdit){
@@ -174,7 +174,7 @@ function buildBody(tpl,S,canEdit,save){
     else if(f.type==="check")c=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
     else if(f.type==="number")c=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
     else c=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
-    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":f.type==="prof"?" prof":""),style:f.w?"--w:"+f.w:null},h("span",{class:"lab"},f.label),c);
+    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":f.type==="prof"?" prof":""),style:f.w?"--w:"+f.w:null},f.nl?null:h("span",{class:"lab"},f.label),c);
   };
   const secs=[];let cur=null;
   tpl.fields.forEach(f=>{if(f.type==="heading"){cur={t:f.label,col:f.col||0,items:[]};secs.push(cur)}else{if(!cur){cur={t:"",items:[]};secs.push(cur)}cur.items.push(mk(f))}});
@@ -218,7 +218,7 @@ async function sheetPage(){
   const inp=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>pick(e.target.files[0])});
   if(canEdit){pic.onclick=()=>inp.click();pic.ondragover=e=>{e.preventDefault();pic.classList.add("drag")};pic.ondragleave=()=>pic.classList.remove("drag");pic.ondrop=e=>{e.preventDefault();pic.classList.remove("drag");pick(e.dataTransfer.files[0])}}
   app.replaceChildren(
-    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit?h("button",{onclick:e=>copy(`${base}?s=${SID}&view=1`,e.target)},"閲覧URLをコピー"):null,canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"マイリスト"):null,sw,themeBtn()),
+    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"マイリスト"):null,sw,isEd?h("button",{onclick:e=>copy(`${base}?s=${SID}&view=1`,e.target)},"閲覧URLをコピー"):null,themeBtn()),
     tpl.system&&h("div",{class:"sys"},tpl.system),
     h("div",{class:"sheet"},
       h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
@@ -296,6 +296,7 @@ async function tplTab(){
       h("select",{style:"width:auto",onchange:e=>{f.type=e.target.value;draw()}},Object.entries(TYPES).map(([k,v])=>h("option",{value:k,selected:f.type===k},v))),
       f.type==="heading"&&h("select",{style:"width:auto",title:"段組み",onchange:e=>f.col=+e.target.value},[["0","全幅"],["1","1列目"],["2","2列目"],["3","3列目"]].map(([k,v])=>h("option",{value:k,selected:(f.col||0)==k},v))),
       f.type!=="heading"&&h("select",{style:"width:auto",title:"幅",onchange:e=>f.w=+e.target.value},[["0","幅:自動"],["12","全幅"],["6","1/2"],["4","1/3"],["3","1/4"],["2","1/6"]].map(([k,v])=>h("option",{value:k,selected:(f.w||0)==k},v))),
+      f.type!=="heading"&&h("label",{class:"row",style:"gap:4px;font-size:12px;flex-wrap:nowrap",title:"シート上でラベルを表示しない（見出しと重なるときなどに）"},h("input",{type:"checkbox",checked:f.nl,onchange:e=>f.nl=e.target.checked}),"ラベル非表示"),
       (f.type==="select"||f.type==="chips")&&h("select",{style:"width:auto",title:"選択肢リスト",onchange:e=>f.list=e.target.value},h("option",{value:""},"リスト未選択"),...T.lists.map(l=>h("option",{value:l.id,selected:f.list===l.id},l.name||"（無名）"))),
       h("button",{onclick:()=>{if(i>0){T.fields.splice(i-1,0,T.fields.splice(i,1)[0]);draw()}}},"↑"),
       h("button",{onclick:()=>{if(i<T.fields.length-1){T.fields.splice(i+1,0,T.fields.splice(i,1)[0]);draw()}}},"↓"),
