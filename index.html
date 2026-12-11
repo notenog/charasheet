@@ -110,21 +110,28 @@ const myBox=()=>{
 async function newPage(){
   const NEW=new URLSearchParams(location.search).get("new");
   app.replaceChildren(h("p",{class:"mute"},"読み込み中…"));
-  let inv,tpl;
-  try{inv=await getDoc(doc(db,"invites",NEW));if(!inv.exists())throw 0;tpl=(await getDoc(doc(db,"templates",inv.data().templateId))).data()}catch{invSave(invList().filter(x=>x.id!==NEW));return app.replaceChildren(h("p",{},"この作成URLは無効になっています。"),myBox())}
-  invSave([{id:NEW,name:tpl?.name||""},...invList().filter(x=>x.id!==NEW)]);
-  const ti=h("input",{placeholder:"キャラクター名など（あとで変えられます）"}),note=h("p",{class:"mute"});
+  let inv,tpls;
+  try{inv=await getDoc(doc(db,"invites",NEW));if(!inv.exists())throw 0;const v=inv.data(),ids=v.templateIds||(v.templateId?[v.templateId]:[]);
+    tpls=(await Promise.all(ids.map(async i=>{const d=(await getDoc(doc(db,"templates",i))).data();return d?{id:i,...d}:null}))).filter(Boolean);if(!tpls.length)throw 0}
+  catch{invSave(invList().filter(x=>x.id!==NEW));return app.replaceChildren(h("p",{},"この作成URLは無効になっています。"),myBox())}
+  invSave([{id:NEW,name:inv.data().label||tpls.map(t=>t.name).join("・")},...invList().filter(x=>x.id!==NEW)]);
+  let cur=tpls[0];
+  const ti=h("input",{placeholder:"キャラクター名など（あとで変えられます）"}),note=h("p",{class:"mute"}),sysEl=h("div");
+  const drawSys=()=>sysEl.replaceChildren(...(cur.system?[h("div",{class:"sys"},cur.system)]:[]));
+  const sel=tpls.length>1?h("select",{onchange:e=>{cur=tpls[e.target.selectedIndex];drawSys()}},tpls.map(t=>h("option",{},t.name))):null;
   const go=h("button",{class:"pri",onclick:async()=>{
     go.disabled=true;note.textContent="作成中…";
     try{await auth.authStateReady();let u=auth.currentUser;if(!u)u=(await signInAnonymously(auth)).user;
       const id=rid(20),tok=rid(24),t=ti.value.trim()||"名無し",b=writeBatch(db);
       b.set(doc(db,"sheets",id,"gate","main"),{invite:NEW});
-      b.set(doc(db,"sheets",id),{title:t,templateId:inv.data().templateId,values:{},image:"",ownerUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      b.set(doc(db,"sheets",id),{title:t,templateId:cur.id,values:{},image:"",ownerUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
       b.set(doc(db,"sheets",id,"keys","main"),{token:tok});
-      await b.commit();remember({id,token:tok,title:t,tn:tpl?.name||""});
+      await b.commit();remember({id,token:tok,title:t,tn:cur.name});
       location.href=`${base}?s=${id}#k=${tok}`;
     }catch(e){go.disabled=false;note.textContent="作成に失敗しました（"+(e.code||e.message)+"）"}}},"作成する");
-  app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),h("a",{href:base+"?my"},"マイリスト"),themeBtn()),tpl?.system&&h("div",{class:"sys"},tpl.system),h("h1",{},"新しいシートを作る"),h("p",{class:"mute"},"テンプレ: "+(tpl?.name||"")),h("div",{class:"card"},h("span",{class:"lab"},"シート名"),ti,h("div",{class:"row",style:"margin-top:12px"},go),note,h("p",{class:"mute"},"作成すると編集画面が開きます。そのページのURLが「編集URL」です。ブックマークしておくと安心です（このブラウザの「マイリスト」にも記憶されます）。")),myBox());
+  drawSys();
+  app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),h("a",{href:base+"?my"},"マイリスト"),themeBtn()),sysEl,h("h1",{},"新しいシートを作る"),
+    h("div",{class:"card"},...(sel?[h("span",{class:"lab"},"システム"),sel]:[h("p",{class:"mute"},"システム: "+cur.name)]),h("span",{class:"lab"},"シート名"),ti,h("div",{class:"row",style:"margin-top:12px"},go),note,h("p",{class:"mute"},"作成すると編集画面が開きます。そのページのURLが「編集URL」です。ブックマークしておくと安心です（このブラウザの「マイリスト」にも記憶されます）。")),myBox());
 }
 function myPage(){app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),h("h1",{},"キャラシ倉庫"),myBox())}
 
@@ -239,13 +246,16 @@ async function adminPage(){
 }
 const getTpls=async()=>(await getDocs(collection(db,"templates"))).docs.map(x=>({id:x.id,...x.data()}));
 
+const tplChecks=(tpls,sel)=>{const c=tpls.map(t=>h("input",{type:"checkbox",checked:sel.includes(t.id)}));return{el:h("div",{class:"row"},tpls.map((t,i)=>h("label",{class:"row",style:"gap:4px"},c[i],t.name))),get:()=>tpls.filter((t,i)=>c[i].checked).map(t=>t.id)}};
 async function invTab(){
-  const tpls=await getTpls(),box=h("div"),lab=h("input",{placeholder:"メモ（例: 友達用）"}),sel=h("select",{},tpls.map(t=>h("option",{value:t.id},t.name)));
-  box.append(h("p",{class:"mute"},"作成URLを知っている人は、そのテンプレでマイリストを作れます。広まりすぎたら「無効にする」で止められます。"),
-    h("div",{class:"card"},tpls.length?h("div",{class:"row"},h("div",{class:"grow"},sel),h("div",{class:"grow"},lab),h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"invites",rid(24)),{templateId:sel.value,label:lab.value,createdAt:serverTimestamp()});adminPage()}catch(e){alert(msg(e))}}},"発行")):h("p",{class:"mute"},"先に「テンプレ」タブでテンプレを作ってください。")));
-  (await getDocs(query(collection(db,"invites"),orderBy("createdAt","desc")))).forEach(x=>{const d=x.data(),url=`${base}?new=${x.id}`;
-    box.append(h("div",{class:"card"},h("strong",{},d.label||"（メモなし）")," ",h("span",{class:"mute"},tpls.find(t=>t.id===d.templateId)?.name||""),
-      h("div",{class:"row",style:"margin-top:8px"},h("button",{onclick:e=>copy(url,e.target)},"作成URLをコピー"),h("button",{class:"del",onclick:async()=>{if(confirm("この作成URLを無効にします。すでに作られたシートはそのまま残ります。")){await deleteDoc(x.ref);adminPage()}}},"無効にする"))))});
+  const tpls=await getTpls(),box=h("div"),lab=h("input",{placeholder:"メモ（例: 友達用）"}),ck=tplChecks(tpls,tpls.map(t=>t.id));
+  box.append(h("p",{class:"mute"},"作成URLを知っている人は、チェックしたシステムの中から選んで、自分のシートを作れます。広まりすぎたら「無効にする」で止められます。"),
+    h("div",{class:"card"},tpls.length?h("div",{},ck.el,h("div",{class:"row",style:"margin-top:10px"},h("div",{class:"grow"},lab),h("button",{class:"pri",onclick:async()=>{const ids=ck.get();if(!ids.length)return alert("システムを1つ以上選んでください");try{await setDoc(doc(db,"invites",rid(24)),{templateIds:ids,label:lab.value,createdAt:serverTimestamp()});adminPage()}catch(e){alert(msg(e))}}},"発行"))):h("p",{class:"mute"},"先に「テンプレ」タブでテンプレを作ってください。")));
+  (await getDocs(query(collection(db,"invites"),orderBy("createdAt","desc")))).forEach(x=>{const d=x.data(),url=`${base}?new=${x.id}`,c2=tplChecks(tpls,d.templateIds||(d.templateId?[d.templateId]:[]));
+    box.append(h("div",{class:"card"},h("strong",{},d.label||"（メモなし）"),h("div",{style:"margin-top:8px"},c2.el),
+      h("div",{class:"row",style:"margin-top:8px"},h("button",{onclick:e=>copy(url,e.target)},"作成URLをコピー"),
+        h("button",{onclick:async e=>{const ids=c2.get();if(!ids.length)return alert("1つ以上選んでください");try{await updateDoc(x.ref,{templateIds:ids});e.target.textContent="保存しました"}catch(er){alert(msg(er))}}},"対象を保存"),
+        h("button",{class:"del",onclick:async()=>{if(confirm("この作成URLを無効にします。すでに作られたシートはそのまま残ります。")){await deleteDoc(x.ref);adminPage()}}},"無効にする"))))});
   return box;
 }
 async function sheetsTab(){
