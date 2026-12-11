@@ -32,10 +32,10 @@ main.wide{max-width:1040px}main.xw{max-width:1280px}
 .pvwrap{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 @media(max-width:900px){.tpl2{grid-template-columns:1fr}.pvwrap{position:static;max-height:none}}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.top .sp{margin-left:auto}.top a{font-size:13px;color:var(--acc)}
-.sheet{display:grid;grid-template-columns:minmax(220px,330px) 1fr;gap:44px;align-items:start}
+.sheet{display:grid;grid-template-columns:minmax(240px,400px) 1fr;gap:44px;align-items:start}
 @media(max-width:760px){.sheet{grid-template-columns:1fr}}
 .pic{position:sticky;top:16px;aspect-ratio:2/3;background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute)}
-.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic img{width:100%;height:auto;display:block}.pic.has{aspect-ratio:auto;position:static;border:0;background:none}
 .pic.ed{cursor:pointer;border-style:dashed}.pic.drag{border-color:var(--acc)}
 .pic .no{font:700 24px/1.2 var(--serif);letter-spacing:.16em;opacity:.6}.pic small{display:block;font-size:12px;margin-top:8px;padding:0 14px}
 .ttl{display:block;width:100%;font:700 30px/1.3 var(--serif);letter-spacing:.04em;margin:8px 0 6px;color:var(--ink);background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:2px 0}
@@ -43,7 +43,8 @@ h1.ttl{padding-bottom:8px}
 h2{display:flex;align-items:baseline;gap:12px;position:relative;margin:42px 0 18px;padding-bottom:7px;border-bottom:1px solid var(--line)}
 h2::after{content:"";position:absolute;left:0;bottom:-1px;width:52px;height:2px;background:var(--acc)}
 h2 .en{font:600 20px var(--serif);letter-spacing:.14em}h2 .ja{font-size:12px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 28px}
+.grid{display:flex;flex-wrap:wrap;gap:16px 28px}.grid>.fld{flex:1 1 210px;min-width:0}.grid>.fld.tile{flex:1 1 110px}.grid>.fld.wide{flex:1 1 100%}.grid>.fld[style*="--w"]{flex:0 0 calc((100% - 308px)*var(--w)/12 + (var(--w) - 1)*28px)}.fld>select{flex:1;min-width:0}
+@media(max-width:640px){.grid>.fld:not(.tile){flex-basis:100%!important}}
 .fld{display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:9px 0}
 .fld .lab{flex:none;min-width:4.2em;margin:0;font-size:13px}
 .fld>input,.fld>.val{flex:1;min-width:0}
@@ -62,13 +63,13 @@ h2 .en{font:600 20px var(--serif);letter-spacing:.14em}h2 .ja{font-size:12px;col
 .cardi .row{margin-bottom:6px}.cardi pre{margin-top:6px;opacity:.88}.ch{display:flex;align-items:baseline;flex-wrap:wrap}
 .mc{font-size:12px;color:var(--mute);margin-left:10px}
 .chipi{display:flex;align-items:center;background:var(--hl);border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-weight:600}
-.tagc{border:1px solid var(--acc);color:var(--acc);border-radius:3px;font-size:11px;font-weight:400;padding:0 6px;margin:0 10px}
+.tagc{border:1px solid var(--acc);color:var(--acc);border-radius:3px;font-size:11px;font-weight:400;padding:0 6px;margin:0 10px 0 0}
 @media print{body{background:#fff;color:#000}.top,.pic button{display:none}.pic{position:static}}
 </style></head><body><main id="app"></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,orderBy,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,orderBy,serverTimestamp,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ★ ここを自分のFirebase設定に置き換える
 const firebaseConfig={apiKey:"AIzaSyCjg3EfFdgQPVFYDH8RiwigGp2PZscaq1M",authDomain:"charasheet-ecbb5.firebaseapp.com",projectId:"charasheet-ecbb5",appId:"1:99812136936:web:56f0cd43aad8838b90f65d"};
@@ -76,7 +77,7 @@ const ADMIN_UID="5caZFo267jYFTbOWioEnkUkXjgF2"; // 管理画面ログイン後�
 
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 const app=document.getElementById("app");
-const TYPES={heading:"見出し（区切り・段組みの単位）",text:"1行テキスト（名前・職業など）",textarea:"複数行テキスト（経歴・メモ）",number:"数値（HPなど・タイル表示）",check:"チェック（あり／なし）",tags:"タグ（カンマ区切りでチップ表示）",prof:"プロフィール風1行（色付きラベル＋太字）",cards:"囲みカード・複数（見出し＋小タグ＋本文）",chips:"番号付きタグ行・複数（信条のような行）"};
+const TYPES={heading:"見出し（区切り・段組みの単位）",text:"1行テキスト（名前・職業など）",textarea:"複数行テキスト（経歴・メモ）",number:"数値（HPなど・タイル表示）",check:"チェック（あり／なし）",tags:"タグ（カンマ区切りでチップ表示）",prof:"プロフィール風1行（色付きラベル＋太字）",cards:"囲みカード・複数（見出し＋小タグ＋本文）",chips:"タグ付き行・複数（信条のような行）",select:"プルダウン選択（選択肢リストから選ぶ）"};
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(x==="class")e.className=v;else if(x==="value")e.value=v;else if(x==="checked")e.checked=!!v;else if(v!==false&&v!=null)e.setAttribute(x,v)}e.append(...k.flat().filter(c=>c!=null&&c!==false));return e};
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
 const base=location.origin+location.pathname;
@@ -85,23 +86,58 @@ const SID=new URLSearchParams(location.search).get("s");
 const TOK=new URLSearchParams(location.hash.slice(1)).get("k");
 const copy=async(t,b)=>{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="コピーしました";setTimeout(()=>b.textContent=o,1200)};
 const themeBtn=()=>h("button",{onclick:()=>{const r=document.documentElement,t=r.dataset.theme==="dark"?"light":"dark";r.dataset.theme=t;try{localStorage.setItem("cs-theme",t)}catch(e){}}},"◐ 表示切替");
-const fit=f=>new Promise((ok,ng)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const r=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.85,d;do{d=c.toDataURL("image/webp",q);q-=.1}while(d.length>450000&&q>.3);d.length>450000?ng(new Error("画像が大きすぎます")):ok(d)};im.onerror=()=>ng(new Error("画像を読み込めません"));im.src=u});
+const fit=f=>new Promise((ok,ng)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{URL.revokeObjectURL(u);const c=document.createElement("canvas"),g=c.getContext("2d");for(const m of[2400,1800,1400,1000])for(const q of[.88,.78,.68,.58]){const r=Math.min(1,m/Math.max(im.width,im.height));c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);g.clearRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL("image/webp",q);if(d.length<=800000)return ok(d)}ng(new Error("画像が大きすぎます"))};im.onerror=()=>ng(new Error("画像を読み込めません"));im.src=u});
 const msg=e=>"エラー: "+(e.code||e.message);
+
+const MYK="cs-my";
+const myList=()=>{try{return JSON.parse(localStorage.getItem(MYK)||"[]")}catch{return[]}};
+const mySave=a=>{try{localStorage.setItem(MYK,JSON.stringify(a))}catch{}};
+const remember=(o,only)=>{const a=myList(),i=a.findIndex(x=>x.id===o.id);if(i<0&&only)return;i<0?a.unshift({...o,at:Date.now()}):a[i]={...a[i],...o,at:Date.now()};mySave(a)};
+const myBox=()=>{
+  const box=h("div"),inp=h("input",{type:"file",accept:".json",hidden:true,onchange:async e=>{try{JSON.parse(await e.target.files[0].text()).forEach(x=>x&&typeof x.id==="string"&&remember({id:x.id,title:x.title||"",...(x.token?{token:x.token}:{})}));draw()}catch{alert("読み込めませんでした")}}});
+  const draw=()=>{const a=myList();box.replaceChildren(
+    h("h2",{},h("span",{class:"en"},"MY SHEETS"),h("span",{class:"ja"},"自分のシート（このブラウザに記憶）")),
+    ...(a.length?a.map(x=>h("div",{class:"card row"},h("strong",{class:"grow"},x.title||"無題"),h("a",{href:`${base}?s=${x.id}${x.token?"#k="+x.token:""}`},h("button",{},"開く")),h("button",{class:"del",onclick:()=>{mySave(myList().filter(y=>y.id!==x.id));draw()}},"一覧から外す"))):[h("p",{class:"mute"},"まだありません。")]),
+    h("div",{class:"row"},h("button",{onclick:()=>h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(myList(),null,1)],{type:"application/json"})),download:"my-sheets.json"}).click()},"書き出し"),h("button",{onclick:()=>inp.click()},"読み込み"),inp),
+    h("p",{class:"mute"},"一覧はこのブラウザにだけ保存されます。ブラウザのデータを消すと消えるので、端末を変えるときや消す前に「書き出し」をしてください（編集URLが入っているので、他の人には渡さないでください）。"))};
+  draw();return box;
+};
+async function newPage(){
+  const NEW=new URLSearchParams(location.search).get("new");
+  app.replaceChildren(h("p",{class:"mute"},"読み込み中…"));
+  let inv,tpl;
+  try{inv=await getDoc(doc(db,"invites",NEW));if(!inv.exists())throw 0;tpl=(await getDoc(doc(db,"templates",inv.data().templateId))).data()}catch{return app.replaceChildren(h("p",{},"この作成URLは無効になっています。"),myBox())}
+  const ti=h("input",{placeholder:"キャラクター名など（あとで変えられます）"}),note=h("p",{class:"mute"});
+  const go=h("button",{class:"pri",onclick:async()=>{
+    go.disabled=true;note.textContent="作成中…";
+    try{await auth.authStateReady();let u=auth.currentUser;if(!u)u=(await signInAnonymously(auth)).user;
+      const id=rid(20),tok=rid(24),t=ti.value.trim()||"名無し",b=writeBatch(db);
+      b.set(doc(db,"sheets",id,"gate","main"),{invite:NEW});
+      b.set(doc(db,"sheets",id),{title:t,templateId:inv.data().templateId,values:{},image:"",ownerUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      b.set(doc(db,"sheets",id,"keys","main"),{token:tok});
+      await b.commit();remember({id,token:tok,title:t});
+      location.href=`${base}?s=${id}#k=${tok}`;
+    }catch(e){go.disabled=false;note.textContent="作成に失敗しました（"+(e.code||e.message)+"）"}}},"作成する");
+  app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),tpl?.system&&h("div",{class:"sys"},tpl.system),h("h1",{},"新しいシートを作る"),h("p",{class:"mute"},"テンプレ: "+(tpl?.name||"")),h("div",{class:"card"},h("span",{class:"lab"},"シート名"),ti,h("div",{class:"row",style:"margin-top:12px"},go),note,h("p",{class:"mute"},"作成すると編集画面が開きます。そのページのURLが「編集URL」です。ブックマークしておくと安心です（このブラウザの「自分のシート」にも記憶されます）。")),myBox());
+}
+function myPage(){app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),h("h1",{},"キャラシ倉庫"),myBox())}
 
 /* ───────── シートページ（閲覧 / 編集） ───────── */
 function buildBody(tpl,S,canEdit,save){
+  const items=n=>((tpl.lists||[]).find(l=>l.id===n)?.items||"").split("\n").map(x=>x.trim()).filter(Boolean);
   const set=(id,v)=>{S.values[id]=v;save()};
   const arr=v=>Array.isArray(v)?v:[];
   const mcs=t=>(t||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean).map(x=>h("span",{class:"mc"},x));
   const mkList=f=>{
     const box=h("div",{class:"lst"}),L=arr(S.values[f.id]).map(x=>({...x}));
     const put=()=>{S.values[f.id]=L.map(x=>({...x}));save()};
+    const o=items(f.list),sel=(x,k)=>h("select",{onchange:e=>{x[k]=e.target.value;put()}},h("option",{value:""},"—"),...o.map(y=>h("option",{value:y,selected:y===x[k]},y)));
     const draw=()=>box.replaceChildren(...L.map((x,i)=>{
       const del=h("button",{class:"del",onclick:()=>{L.splice(i,1);put();draw()}},"✕");
       const inp=(k,ph)=>h("input",{type:"text",value:x[k]||"",placeholder:ph,oninput:e=>{x[k]=e.target.value;put()}});
       return f.type==="cards"
         ?h("div",{class:"cardi"},h("div",{class:"row"},h("div",{class:"grow"},inp("h","見出し")),h("div",{class:"grow"},inp("m","タグ（カンマ区切り 例: 運命:1,属性:興味）")),del),h("textarea",{value:x.b||"",placeholder:"本文",oninput:e=>{x.b=e.target.value;put()}}))
-        :h("div",{class:"row"},h("span",{class:"mute"},i+1),h("div",{style:"width:96px"},inp("t","タグ")),h("div",{class:"grow"},inp("x","内容")),del);
+        :h("div",{class:"row"},h("div",{style:"width:120px"},o.length?sel(x,"t"):inp("t","タグ")),h("div",{class:"grow"},inp("x","内容")),del);
     }),h("button",{onclick:()=>{L.push({});put();draw()}},"＋ 追加"));
     draw();return box;
   };
@@ -110,11 +146,12 @@ function buildBody(tpl,S,canEdit,save){
     if(!a.length)return h("div",{class:"val nil"},"—");
     return h("div",{class:"lst"},a.map((x,i)=>f.type==="cards"
       ?h("div",{class:"cardi"},h("div",{class:"ch"},h("strong",{},x.h||""),mcs(x.m)),x.b&&h("pre",{},x.b))
-      :h("div",{class:"chipi"},h("span",{class:"mute"},i+1),x.t&&h("span",{class:"tagc"},x.t),h("span",{},x.x||""))));
+      :h("div",{class:"chipi"},x.t&&h("span",{class:"tagc"},x.t),h("span",{},x.x||""))));
   };
   const mk=f=>{
     if(f.type==="cards"||f.type==="chips")return h("div",{class:"fld wide"},f.label&&h("span",{class:"lab"},f.label),canEdit?mkList(f):viewList(f));
-    const v=S.values[f.id],wide=f.type==="textarea",empty=v===undefined||v==="";
+    if(f.type==="select"){const o=items(f.list),v=typeof S.values[f.id]==="string"?S.values[f.id]:"";const c=canEdit?h("select",{onchange:e=>set(f.id,e.target.value)},h("option",{value:""},"—"),...o.map(x=>h("option",{value:x,selected:x===v},x)),v&&!o.includes(v)&&h("option",{value:v,selected:true},v)):h("div",{class:"val"+(v?"":" nil")},v||"—");return h("div",{class:"fld",style:f.w?"--w:"+f.w:null},h("span",{class:"lab"},f.label),c)}
+    const v=typeof S.values[f.id]==="object"?"":S.values[f.id],wide=f.type==="textarea",empty=v===undefined||v==="";
     let c;
     if(!canEdit){
       if(f.type==="check")c=h("div",{class:"val"},v?"✔ あり":"—");
@@ -124,7 +161,7 @@ function buildBody(tpl,S,canEdit,save){
     else if(f.type==="check")c=h("input",{type:"checkbox",checked:v,onchange:e=>set(f.id,e.target.checked)});
     else if(f.type==="number")c=h("input",{type:"number",value:v??"",oninput:e=>set(f.id,e.target.value===""?"":Number(e.target.value))});
     else c=h("input",{type:"text",value:v||"",oninput:e=>set(f.id,e.target.value)});
-    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":f.type==="prof"?" prof":"")},h("span",{class:"lab"},f.label),c);
+    return h("div",{class:"fld"+(f.type==="number"?" tile":wide?" wide":f.type==="prof"?" prof":""),style:f.w?"--w:"+f.w:null},h("span",{class:"lab"},f.label),c);
   };
   const secs=[];let cur=null;
   tpl.fields.forEach(f=>{if(f.type==="heading"){cur={t:f.label,col:f.col||0,items:[]};secs.push(cur)}else{if(!cur){cur={t:"",items:[]};secs.push(cur)}cur.items.push(mk(f))}});
@@ -133,7 +170,7 @@ function buildBody(tpl,S,canEdit,save){
   return rows.map(r=>r.cols?h("div",{class:"cols",style:"--n:"+Math.max(...r.items.map(x=>x.col))},r.items.map(secEl)):secEl(r.items[0]));
 }
 const sampleOf=f=>({text:"サンプル",prof:"サンプル",textarea:"ここに文章が入ります。\nここに文章が入ります。",number:12,check:true,tags:"タグA,タグB",cards:[{h:"カード名",m:"属性:例,数値:1",b:"本文の例が入ります。"},{h:"カード名2",m:"",b:"二枚目の例です。"}],chips:[{t:"タグ",x:"内容の例"},{t:"タグ",x:"内容の例2"}]})[f.type];
-function previewEls(T){const S={title:"シート名（サンプル）",values:{},image:""};T.fields.forEach(f=>S.values[f.id]=sampleOf(f));
+function previewEls(T){const S={title:"シート名（サンプル）",values:{},image:""};T.fields.forEach(f=>S.values[f.id]=f.type==="select"?((T.lists||[]).find(l=>l.id===f.list)?.items||"選択肢").split("\n")[0]:sampleOf(f));
   return[T.system&&h("div",{class:"sys"},T.system),h("h1",{class:"ttl"},S.title),...buildBody(T,S,false,()=>{})]}
 async function sheetPage(){
   app.replaceChildren(h("p",{class:"mute"},"読み込み中…"));
@@ -152,21 +189,22 @@ async function sheetPage(){
   let snap;try{snap=await getDoc(doc(db,"sheets",SID))}catch(e){return app.replaceChildren(h("p",{},msg(e)))}
   if(!snap.exists())return app.replaceChildren(h("p",{},"このシートは見つかりません。URLを確認してください。"));
   const d=snap.data(),ref=snap.ref;
+  if(canEdit&&TOK)remember({id:SID,token:TOK,title:d.title});
   const tpl=(await getDoc(doc(db,"templates",d.templateId))).data()||{name:"",fields:[]};
   const S={title:d.title,values:{...d.values},image:d.image||""};app.classList.add("wide");
   const st=h("span",{class:"mute"});let tm;
-  const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました"}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
+  const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました";remember({id:SID,title:S.title},true)}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
   const bodyEls=buildBody(tpl,S,canEdit,save);
   const sw=FORCE_VIEW?h("a",{href:`${base}?s=${SID}${location.hash}`},"通常表示に戻る"):canEdit?h("a",{href:`${base}?s=${SID}&view=1`},"閲覧表示で確認"):null;
   const pic=h("div",{class:"pic"+(canEdit?" ed":"")});
-  const draw=()=>pic.replaceChildren(S.image?h("img",{src:S.image,alt:""}):h("div",{},h("div",{class:"no"},"NO IMAGE"),canEdit&&h("small",{},"立ち絵をドロップ、またはクリックして選択")));
+  const draw=()=>(pic.classList.toggle("has",!!S.image),pic.replaceChildren(S.image?h("img",{src:S.image,alt:""}):h("div",{},h("div",{class:"no"},"NO IMAGE"),canEdit&&h("small",{},"立ち絵をドロップ、またはクリックして選択"))));
   const putImg=async d=>{try{S.image=d;await updateDoc(ref,{image:d,updatedAt:serverTimestamp()});draw();st.textContent="画像を保存しました"}catch(e){st.textContent="画像の保存に失敗しました（"+(e.code||e.message)+"）"}};
   const pick=async f=>{if(!f)return;try{await putImg(await fit(f))}catch(e){st.textContent=e.message}};
   draw();
   const inp=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>pick(e.target.files[0])});
   if(canEdit){pic.onclick=()=>inp.click();pic.ondragover=e=>{e.preventDefault();pic.classList.add("drag")};pic.ondragleave=()=>pic.classList.remove("drag");pic.ondrop=e=>{e.preventDefault();pic.classList.remove("drag");pick(e.dataTransfer.files[0])}}
   app.replaceChildren(
-    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),sw,themeBtn()),
+    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"自分のシート"):null,sw,themeBtn()),
     tpl.system&&h("div",{class:"sys"},tpl.system),
     h("div",{class:"sheet"},
       h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
@@ -187,13 +225,22 @@ async function adminPage(){
     h("p",{},"あなたのUID:"),h("pre",{class:"card"},u.uid),
     h("p",{class:"mute"},"このUIDを index.html の ADMIN_UID と firestore.rules の ADMIN_UID に貼り、ルールを公開して再読み込みしてください。"),
     h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
-  const tabs=h("div",{class:"tabs"},["sheets","templates"].map(t=>h("button",{class:tab===t?"on":"",onclick:()=>{tab=t;adminPage()}},t==="sheets"?"シート":"テンプレ")));
+  const tabs=h("div",{class:"tabs"},["sheets","templates","invites"].map(t=>h("button",{class:tab===t?"on":"",onclick:()=>{tab=t;adminPage()}},{sheets:"シート",templates:"テンプレ",invites:"作成URL"}[t])));
   const head=h("div",{class:"row"},h("h1",{class:"grow"},"キャラシ倉庫"),themeBtn(),h("button",{onclick:exportAll},"JSON書き出し"),h("button",{onclick:()=>signOut(auth).then(adminPage)},"ログアウト"));
   app.replaceChildren(head,tabs,h("p",{class:"mute"},"読み込み中…"));
-  try{app.lastChild.replaceWith(tab==="sheets"?await sheetsTab():await tplTab())}catch(e){app.lastChild.textContent=msg(e)}
+  try{app.lastChild.replaceWith(tab==="sheets"?await sheetsTab():tab==="templates"?await tplTab():await invTab())}catch(e){app.lastChild.textContent=msg(e)}
 }
 const getTpls=async()=>(await getDocs(collection(db,"templates"))).docs.map(x=>({id:x.id,...x.data()}));
 
+async function invTab(){
+  const tpls=await getTpls(),box=h("div"),lab=h("input",{placeholder:"メモ（例: 友達用）"}),sel=h("select",{},tpls.map(t=>h("option",{value:t.id},t.name)));
+  box.append(h("p",{class:"mute"},"作成URLを知っている人は、そのテンプレで自分のシートを作れます。広まりすぎたら「無効にする」で止められます。"),
+    h("div",{class:"card"},tpls.length?h("div",{class:"row"},h("div",{class:"grow"},sel),h("div",{class:"grow"},lab),h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"invites",rid(24)),{templateId:sel.value,label:lab.value,createdAt:serverTimestamp()});adminPage()}catch(e){alert(msg(e))}}},"発行")):h("p",{class:"mute"},"先に「テンプレ」タブでテンプレを作ってください。")));
+  (await getDocs(query(collection(db,"invites"),orderBy("createdAt","desc")))).forEach(x=>{const d=x.data(),url=`${base}?new=${x.id}`;
+    box.append(h("div",{class:"card"},h("strong",{},d.label||"（メモなし）")," ",h("span",{class:"mute"},tpls.find(t=>t.id===d.templateId)?.name||""),
+      h("div",{class:"row",style:"margin-top:8px"},h("button",{onclick:e=>copy(url,e.target)},"作成URLをコピー"),h("button",{class:"del",onclick:async()=>{if(confirm("この作成URLを無効にします。すでに作られたシートはそのまま残ります。")){await deleteDoc(x.ref);adminPage()}}},"無効にする"))))});
+  return box;
+}
 async function sheetsTab(){
   const tpls=await getTpls(),box=h("div");
   const ti=h("input",{placeholder:"キャラ名・シート名"}),sel=h("select",{},tpls.map(t=>h("option",{value:t.id},t.name)));
@@ -214,7 +261,7 @@ async function sheetsTab(){
       await setDoc(doc(db,"sheets",id,"keys","main"),{token:rid(24)});alert("再発行しました。新しい編集URLをコピーしてください。")}},"編集URL再発行");
     const bD=h("button",{class:"del",onclick:async()=>{if(!confirm(`「${d.title}」を削除します。`))return;
       for(const e of (await getDocs(collection(db,"sheets",id,"editors"))).docs)await deleteDoc(e.ref);
-      await deleteDoc(doc(db,"sheets",id,"keys","main"));await deleteDoc(doc(db,"sheets",id));adminPage()}},"削除");
+      await deleteDoc(doc(db,"sheets",id,"keys","main"));await deleteDoc(doc(db,"sheets",id,"gate","main"));await deleteDoc(doc(db,"sheets",id));adminPage()}},"削除");
     box.append(h("div",{class:"card"},h("strong",{},d.title)," ",h("span",{class:"mute"},tn),
       h("div",{class:"row",style:"margin-top:8px"},h("a",{href:vurl,target:"_blank"},h("button",{},"開く")),bV,bE,bR,bD)));
   });
@@ -224,20 +271,23 @@ async function sheetsTab(){
 async function tplTab(){
   const box=h("div"),tpls=await getTpls();
   const edit=t=>{
-    const T=t?{id:t.id,name:t.name,system:t.system||"",fields:t.fields.map(f=>({...f}))}:{id:rid(10),name:"",system:"",fields:[]};
+    const T=t?{id:t.id,name:t.name,system:t.system||"",lists:(t.lists||[]).map(l=>({...l})),fields:t.fields.map(f=>({...f}))}:{id:rid(10),name:"",system:"",lists:[],fields:[]};
     const pv=h("div",{class:"pv"}),upd=()=>{try{pv.replaceChildren(...previewEls(T).filter(Boolean))}catch(e){pv.textContent="プレビューを表示できません"}};
+    const lbox=h("div"),drawL=()=>lbox.replaceChildren(...T.lists.map((l,i)=>h("div",{class:"card"},h("div",{class:"row"},h("div",{class:"grow"},h("input",{value:l.name,placeholder:"リスト名（例: 所属）",onchange:e=>{l.name=e.target.value;draw()}})),h("button",{class:"del",onclick:()=>{T.lists.splice(i,1);drawL();draw()}},"✕")),h("textarea",{value:l.items||"",placeholder:"1行に1つずつ入力（例: 書工 ⏎ 学院）",style:"min-height:80px;margin-top:6px",oninput:e=>l.items=e.target.value}))),h("button",{onclick:()=>{T.lists.push({id:"l"+rid(6),name:"",items:""});drawL()}},"＋ 選択肢リストを追加"));
     const list=h("div"),draw=()=>{upd();list.replaceChildren(...T.fields.map((f,i)=>h("div",{class:"row",style:"margin:6px 0"},
       h("div",{class:"grow"},h("input",{value:f.label,placeholder:"項目名",oninput:e=>f.label=e.target.value})),
       h("select",{style:"width:auto",onchange:e=>{f.type=e.target.value;draw()}},Object.entries(TYPES).map(([k,v])=>h("option",{value:k,selected:f.type===k},v))),
       f.type==="heading"&&h("select",{style:"width:auto",title:"段組み",onchange:e=>f.col=+e.target.value},[["0","全幅"],["1","1列目"],["2","2列目"],["3","3列目"]].map(([k,v])=>h("option",{value:k,selected:(f.col||0)==k},v))),
+      f.type!=="heading"&&h("select",{style:"width:auto",title:"幅",onchange:e=>f.w=+e.target.value},[["0","幅:自動"],["12","全幅"],["6","1/2"],["4","1/3"],["3","1/4"],["2","1/6"]].map(([k,v])=>h("option",{value:k,selected:(f.w||0)==k},v))),
+      (f.type==="select"||f.type==="chips")&&h("select",{style:"width:auto",title:"選択肢リスト",onchange:e=>f.list=e.target.value},h("option",{value:""},"リスト未選択"),...T.lists.map(l=>h("option",{value:l.id,selected:f.list===l.id},l.name||"（無名）"))),
       h("button",{onclick:()=>{if(i>0){T.fields.splice(i-1,0,T.fields.splice(i,1)[0]);draw()}}},"↑"),
       h("button",{onclick:()=>{if(i<T.fields.length-1){T.fields.splice(i+1,0,T.fields.splice(i,1)[0]);draw()}}},"↓"),
       h("button",{class:"del",onclick:()=>{T.fields.splice(i,1);draw()}},"✕"))))};
-    draw();
+    draw();drawL();
     box.replaceChildren(h("div",{class:"tpl2"},h("div",{},h("div",{class:"card"},h("span",{class:"lab"},"テンプレ名"),h("input",{value:T.name,oninput:e=>T.name=e.target.value}),h("span",{class:"lab"},"システム名（シート上部に大きく表示）"),h("input",{value:T.system,placeholder:"例: STAY IN THE HOTEL TRPG",oninput:e=>T.system=e.target.value}),
-      h("span",{class:"lab"},"項目"),h("p",{class:"mute"},"見出しは「STATUS|能力値」のように | で区切ると、大きな英字と小さな日本語で表示されます。見出しの右の選択を「1列目」「2列目」にすると、見出しを横に並べて段組みにできます。"),list,
+      h("span",{class:"lab"},"選択肢リスト（プルダウン用・任意）"),lbox,h("span",{class:"lab",style:"margin-top:22px"},"項目"),h("p",{class:"mute"},"見出しは「STATUS|能力値」のように | で区切ると、大きな英字と小さな日本語で表示されます。見出しの右の選択を「1列目」「2列目」にすると、見出しを横に並べて段組みにできます。"),list,
       h("div",{class:"row",style:"margin-top:10px"},h("button",{onclick:()=>{T.fields.push({id:"f"+rid(6),label:"",type:"text"});draw()}},"項目を追加"),
-      h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"templates",T.id),{name:T.name||"無題",system:T.system||"",fields:T.fields.filter(f=>f.label||f.type==="heading")});adminPage()}catch(e){alert(msg(e))}}},"保存"),
+      h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"templates",T.id),{name:T.name||"無題",system:T.system||"",lists:T.lists.filter(l=>l.name),fields:T.fields.filter(f=>f.label||f.type==="heading")});adminPage()}catch(e){alert(msg(e))}}},"保存"),
       h("button",{onclick:adminPage},"戻る"),
       t&&h("button",{class:"del",onclick:async()=>{if(confirm("このテンプレを削除します。使用中のシートは表示できなくなります。")){await deleteDoc(doc(db,"templates",T.id));adminPage()}}},"削除")))),h("div",{class:"pvwrap"},h("div",{class:"lab"},"プレビュー（実際の見え方のイメージ。値はサンプルです）"),h("div",{class:"card"},pv))));
     app.classList.add("xw");box.oninput=box.onchange=upd;
@@ -254,5 +304,6 @@ async function exportAll(){
   a.click();
 }
 
-SID?sheetPage():adminPage();
+const NEWID=new URLSearchParams(location.search).get("new"),MY=new URLSearchParams(location.search).has("my");
+SID?sheetPage():NEWID?newPage():MY?myPage():adminPage();
 </script></body></html>
