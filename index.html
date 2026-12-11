@@ -99,6 +99,7 @@ document.addEventListener("mousemove",e=>{if(tip.style.display==="block")tipAt(e
 document.addEventListener("mouseout",e=>{const t=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest("[data-tip]");if(!t)tip.style.display="none"});
 document.addEventListener("click",e=>{tip.style.display="none";document.querySelectorAll(".dd-m").forEach(m=>m.hidden=true);const t=e.target.closest&&e.target.closest("[data-tip]");if(t&&matchMedia("(hover:none)").matches)tipOn(t,e.clientX,e.clientY)});
 const rt=t=>{t=String(t??"");const o=[];let i=0;t.replace(/\{([^{}|]+)\|([^{}]+)\}/g,(m,a,b,k)=>{if(k>i)o.push(t.slice(i,k));o.push(h("span",{class:"tt","data-tip":b.replace(/\\n/g,"\n")},a));i=k+m.length;return m});if(i<t.length)o.push(t.slice(i));return o};
+const parseItems=t=>String(t||"").split("\n").map(x=>x.trim().replace(/^\{(.+)\}$/,"$1")).filter(Boolean).map(x=>{const i=x.indexOf("|");return i<0?{v:x,d:""}:{v:x.slice(0,i).trim(),d:x.slice(i+1).trim().replace(/\\n/g,"\n")}});
 const dd=(o,v,pick)=>{
   const btn=h("button",{type:"button",class:"dd-b"},v||"—"),menu=h("div",{class:"dd-m",hidden:true});
   const tipOf=()=>{const d=o.find(y=>y.v===v)?.d;if(d)btn.dataset.tip=d;else delete btn.dataset.tip};tipOf();
@@ -158,7 +159,7 @@ function myPage(){app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"
 
 /* ───────── シートページ（閲覧 / 編集） ───────── */
 function buildBody(tpl,S,canEdit,save){
-  const items=n=>((tpl.lists||[]).find(l=>l.id===n)?.items||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf("|");return i<0?{v:x,d:""}:{v:x.slice(0,i).trim(),d:x.slice(i+1).trim().replace(/\\n/g,"\n")}});
+  const items=n=>parseItems((tpl.lists||[]).find(l=>l.id===n)?.items);
   const set=(id,v)=>{S.values[id]=v;save()};
   const arr=v=>Array.isArray(v)?v:[];
   const mcs=t=>(t||"").split(/[,、，]/).map(x=>x.trim()).filter(Boolean).map(x=>h("span",{class:"mc"},rt(x)));
@@ -204,7 +205,7 @@ function buildBody(tpl,S,canEdit,save){
   return rows.map(r=>r.cols?h("div",{class:"cols",style:"--n:"+Math.max(...r.items.map(x=>x.col))},r.items.map(secEl)):secEl(r.items[0]));
 }
 const sampleOf=f=>({text:"サンプル",prof:"サンプル",textarea:"ここに文章が入ります。\nここに文章が入ります。",number:12,check:true,tags:"タグA,タグB",cards:[{h:"カード名",m:"属性:例,数値:1",b:"本文の例が入ります。"},{h:"カード名2",m:"",b:"二枚目の例です。"}],chips:[{t:"タグ",x:"内容の例"},{t:"タグ",x:"内容の例2"}]})[f.type];
-function previewEls(T){const S={title:"シート名（サンプル）",values:{},image:""};T.fields.forEach(f=>S.values[f.id]=f.type==="select"?((T.lists||[]).find(l=>l.id===f.list)?.items||"選択肢").split("\n")[0].split("|")[0].trim():sampleOf(f));
+function previewEls(T){const S={title:"シート名（サンプル）",values:{},image:""};T.fields.forEach(f=>S.values[f.id]=f.type==="select"?(parseItems((T.lists||[]).find(l=>l.id===f.list)?.items)[0]?.v||"選択肢"):sampleOf(f));
   return[T.system&&h("div",{class:"sys"},T.system),h("h1",{class:"ttl"},S.title),...buildBody(T,S,false,()=>{})]}
 async function sheetPage(){
   app.replaceChildren(h("p",{class:"mute"},"読み込み中…"));
