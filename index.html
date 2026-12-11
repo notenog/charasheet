@@ -96,7 +96,7 @@ const remember=(o,only)=>{const a=myList(),i=a.findIndex(x=>x.id===o.id);if(i<0&
 const myBox=()=>{
   const box=h("div"),inp=h("input",{type:"file",accept:".json",hidden:true,onchange:async e=>{try{JSON.parse(await e.target.files[0].text()).forEach(x=>x&&typeof x.id==="string"&&remember({id:x.id,title:x.title||"",...(x.token?{token:x.token}:{})}));draw()}catch{alert("読み込めませんでした")}}});
   const draw=()=>{const a=myList();box.replaceChildren(
-    h("h2",{},h("span",{class:"en"},"MY SHEETS"),h("span",{class:"ja"},"自分のシート（このブラウザに記憶）")),
+    h("h2",{},h("span",{class:"en"},"MY LIST"),h("span",{class:"ja"},"マイリスト（このブラウザに記憶）")),
     ...(a.length?a.map(x=>h("div",{class:"card row"},h("strong",{class:"grow"},x.title||"無題"),h("a",{href:`${base}?s=${x.id}${x.token?"#k="+x.token:""}`},h("button",{},"開く")),h("button",{class:"del",onclick:()=>{mySave(myList().filter(y=>y.id!==x.id));draw()}},"一覧から外す"))):[h("p",{class:"mute"},"まだありません。")]),
     h("div",{class:"row"},h("button",{onclick:()=>h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(myList(),null,1)],{type:"application/json"})),download:"my-sheets.json"}).click()},"書き出し"),h("button",{onclick:()=>inp.click()},"読み込み"),inp),
     h("p",{class:"mute"},"一覧はこのブラウザにだけ保存されます。ブラウザのデータを消すと消えるので、端末を変えるときや消す前に「書き出し」をしてください（編集URLが入っているので、他の人には渡さないでください）。"))};
@@ -118,7 +118,7 @@ async function newPage(){
       await b.commit();remember({id,token:tok,title:t});
       location.href=`${base}?s=${id}#k=${tok}`;
     }catch(e){go.disabled=false;note.textContent="作成に失敗しました（"+(e.code||e.message)+"）"}}},"作成する");
-  app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),tpl?.system&&h("div",{class:"sys"},tpl.system),h("h1",{},"新しいシートを作る"),h("p",{class:"mute"},"テンプレ: "+(tpl?.name||"")),h("div",{class:"card"},h("span",{class:"lab"},"シート名"),ti,h("div",{class:"row",style:"margin-top:12px"},go),note,h("p",{class:"mute"},"作成すると編集画面が開きます。そのページのURLが「編集URL」です。ブックマークしておくと安心です（このブラウザの「自分のシート」にも記憶されます）。")),myBox());
+  app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),tpl?.system&&h("div",{class:"sys"},tpl.system),h("h1",{},"新しいシートを作る"),h("p",{class:"mute"},"テンプレ: "+(tpl?.name||"")),h("div",{class:"card"},h("span",{class:"lab"},"シート名"),ti,h("div",{class:"row",style:"margin-top:12px"},go),note,h("p",{class:"mute"},"作成すると編集画面が開きます。そのページのURLが「編集URL」です。ブックマークしておくと安心です（このブラウザの「マイリスト」にも記憶されます）。")),myBox());
 }
 function myPage(){app.replaceChildren(h("div",{class:"top"},h("span",{class:"sp"}),themeBtn()),h("h1",{},"キャラシ倉庫"),myBox())}
 
@@ -179,13 +179,13 @@ async function sheetPage(){
   try{
     if(TOK&&!u)u=(await signInAnonymously(auth)).user;
     if(u&&u.uid===ADMIN_UID)canEdit=true;
-    else if(TOK&&u){
+    else if(u){
       const er=doc(db,"sheets",SID,"editors",u.uid);
       canEdit=(await getDoc(er)).exists();
-      if(!canEdit){try{await setDoc(er,{token:TOK,at:serverTimestamp()});canEdit=true}catch{}}
+      if(!canEdit&&TOK){try{await setDoc(er,{token:TOK,at:serverTimestamp()});canEdit=true}catch{}}
     }
   }catch(e){}
-  if(FORCE_VIEW)canEdit=false;
+  const isEd=canEdit;if(FORCE_VIEW)canEdit=false;
   let snap;try{snap=await getDoc(doc(db,"sheets",SID))}catch(e){return app.replaceChildren(h("p",{},msg(e)))}
   if(!snap.exists())return app.replaceChildren(h("p",{},"このシートは見つかりません。URLを確認してください。"));
   const d=snap.data(),ref=snap.ref;
@@ -195,7 +195,7 @@ async function sheetPage(){
   const st=h("span",{class:"mute"});let tm;
   const save=()=>{st.textContent="保存待ち…";clearTimeout(tm);tm=setTimeout(async()=>{try{await updateDoc(ref,{title:S.title,values:S.values,updatedAt:serverTimestamp()});st.textContent="保存しました";remember({id:SID,title:S.title},true)}catch(e){st.textContent="保存に失敗しました（"+(e.code||"")+"）。編集URLか通信を確認してください"}},700)};
   const bodyEls=buildBody(tpl,S,canEdit,save);
-  const sw=FORCE_VIEW?h("a",{href:`${base}?s=${SID}${location.hash}`},"通常表示に戻る"):canEdit?h("a",{href:`${base}?s=${SID}&view=1`},"閲覧表示で確認"):null;
+  const sw=!isEd?null:FORCE_VIEW?h("a",{href:`${base}?s=${SID}${location.hash}`},"編集画面に戻る"):h("a",{href:`${base}?s=${SID}&view=1`},"閲覧表示で確認");
   const pic=h("div",{class:"pic"+(canEdit?" ed":"")});
   const draw=()=>(pic.classList.toggle("has",!!S.image),pic.replaceChildren(S.image?h("img",{src:S.image,alt:""}):h("div",{},h("div",{class:"no"},"NO IMAGE"),canEdit&&h("small",{},"立ち絵をドロップ、またはクリックして選択"))));
   const putImg=async d=>{try{S.image=d;await updateDoc(ref,{image:d,updatedAt:serverTimestamp()});draw();st.textContent="画像を保存しました"}catch(e){st.textContent="画像の保存に失敗しました（"+(e.code||e.message)+"）"}};
@@ -204,7 +204,7 @@ async function sheetPage(){
   const inp=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>pick(e.target.files[0])});
   if(canEdit){pic.onclick=()=>inp.click();pic.ondragover=e=>{e.preventDefault();pic.classList.add("drag")};pic.ondragleave=()=>pic.classList.remove("drag");pic.ondrop=e=>{e.preventDefault();pic.classList.remove("drag");pick(e.dataTransfer.files[0])}}
   app.replaceChildren(
-    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit?h("button",{onclick:e=>copy(`${base}?s=${SID}&view=1`,e.target)},"閲覧URLをコピー"):null,canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"自分のシート"):null,sw,themeBtn()),
+    h("div",{class:"top"},h("span",{class:"badge"},canEdit?"編集中":"閲覧のみ"),st,h("span",{class:"sp"}),canEdit?h("button",{onclick:e=>copy(`${base}?s=${SID}&view=1`,e.target)},"閲覧URLをコピー"):null,canEdit&&TOK?h("button",{onclick:e=>copy(location.href,e.target)},"編集URLをコピー"):null,myList().length?h("a",{href:base+"?my"},"マイリスト"):null,sw,themeBtn()),
     tpl.system&&h("div",{class:"sys"},tpl.system),
     h("div",{class:"sheet"},
       h("div",{},pic,inp,canEdit&&h("div",{style:"margin-top:8px"},h("button",{onclick:()=>putImg("")},"画像を外す"))),
@@ -234,7 +234,7 @@ const getTpls=async()=>(await getDocs(collection(db,"templates"))).docs.map(x=>(
 
 async function invTab(){
   const tpls=await getTpls(),box=h("div"),lab=h("input",{placeholder:"メモ（例: 友達用）"}),sel=h("select",{},tpls.map(t=>h("option",{value:t.id},t.name)));
-  box.append(h("p",{class:"mute"},"作成URLを知っている人は、そのテンプレで自分のシートを作れます。広まりすぎたら「無効にする」で止められます。"),
+  box.append(h("p",{class:"mute"},"作成URLを知っている人は、そのテンプレでマイリストを作れます。広まりすぎたら「無効にする」で止められます。"),
     h("div",{class:"card"},tpls.length?h("div",{class:"row"},h("div",{class:"grow"},sel),h("div",{class:"grow"},lab),h("button",{class:"pri",onclick:async()=>{try{await setDoc(doc(db,"invites",rid(24)),{templateId:sel.value,label:lab.value,createdAt:serverTimestamp()});adminPage()}catch(e){alert(msg(e))}}},"発行")):h("p",{class:"mute"},"先に「テンプレ」タブでテンプレを作ってください。")));
   (await getDocs(query(collection(db,"invites"),orderBy("createdAt","desc")))).forEach(x=>{const d=x.data(),url=`${base}?new=${x.id}`;
     box.append(h("div",{class:"card"},h("strong",{},d.label||"（メモなし）")," ",h("span",{class:"mute"},tpls.find(t=>t.id===d.templateId)?.name||""),
